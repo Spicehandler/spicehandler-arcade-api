@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
-import { serve } from '@hono/node-server'
+import { serve } from '@hono/node-server';
 import auth from './routes/auth.js';
-
+import games from './routes/games.js';
 
 
 
@@ -14,6 +14,7 @@ app.use(async function (c, next) {
 });
 
 app.route('/api/auth', auth);
+app.route('/api/games', games);
 
 app.onError(function (err, c) {
     console.error(err);
