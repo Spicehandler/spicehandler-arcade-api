@@ -3,10 +3,12 @@ import { db } from '../db.js';
 import { getCurrentUser } from '../lib/auth.js';
 import { updateBoard, isValidShot, isGameComplete } from '@spicehandler/arcade-core';
 import { findGame, isPlayer, playerView, createGame, gameSummary, playerIndex } from '../lib/games.js';
+import { readJson } from '../lib/http.js';
 
 const app = new Hono();
 
 app.post('/', async function (c) {
+
     const user = await getCurrentUser(c);
     if (!user) {
         return c.json({ error: 'Not logged in' }, 401);
@@ -41,13 +43,12 @@ app.get('/:id', async function (c) {
 
     }
     return c.json(playerView(game, user), 200);
-
 });
 
 app.get('/', async function(c) {
     const user = await getCurrentUser(c)
     if (!user) {
-        return c.json({ error: "Not logged in."}, 401)
+        return c.json({ error: "Not logged in"}, 401)
     }
     const openGames = await db.collection('games').find
         ({ status : 'waiting', players: { $ne: user._id}}).toArray();
@@ -56,13 +57,8 @@ app.get('/', async function(c) {
     const openSummaries = openGames.map(gameSummary);
     const mySummaries = myGames.map(gameSummary);
     return c.json({ openGames: openSummaries, myGames: mySummaries }, 200);
+});
 
-
-
-}
-
-
-)
 app.post('/:id/players', async function(c) {
     const id = c.req.param('id');
     const game = await findGame(id);
@@ -86,8 +82,7 @@ app.post('/:id/players', async function(c) {
     );
     const updatedGame = await findGame(game._id.toString());
     return c.json(playerView(updatedGame, user), 201);    
-}
-);
+});
 
 app.post('/:id/shots', async function(c) {
     const id = c.req.param('id');
@@ -111,7 +106,9 @@ app.post('/:id/shots', async function(c) {
     if (game.turn !== myIndex) {
         return c.json({ error: 'Not your turn'}, 409);
     }
-    const { x, y } = await c.req.json();
+    const body = await readJson(c);
+    if (!body) return c.json({ error: 'Request body must be valid JSON' }, 400);
+    const { x, y } = body;
     if(!isValidShot(game.boards[opponentIndex], x, y)) {
         return c.json({ error: 'This is not a valid shot' }, 400 );
     }
@@ -128,10 +125,5 @@ app.post('/:id/shots', async function(c) {
     const updatedGame = await findGame(game._id.toString());
     return c.json(playerView(updatedGame, user), 201);
 });
-
-
-
-
-
 
 export default app;
