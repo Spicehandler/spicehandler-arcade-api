@@ -19,7 +19,7 @@ app.post('/signup', async function (c) {
         return c.json({ error: `Password must be at least ${PASSWORD_MIN_LENGTH} characters` }, 400);
     }
     const normalizedEmail = email.trim().toLowerCase();
-    const passwordHash = await passwordHash(password);
+    const passwordHash = await hashPassword(password);
     try {
         const result = await db.collection('users').insertOne({ email: normalizedEmail, passwordHash})
         return c.json({ id: result.insertedId, email: normalizedEmail }, 201);
